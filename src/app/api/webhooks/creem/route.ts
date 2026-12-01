@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { applyCreemCheckoutCredit } from "@/lib/billing/creem-checkout-credit";
 import { createRouteLogger } from "@/lib/posthog/server-logs";
+import { captureServerEvent } from "@/lib/posthog/server-events";
 
 function webhookNotConfigured() {
   return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
@@ -88,7 +89,7 @@ function createConfiguredWebhookHandler(
 
       routeLogger.setUser({ email: purchaser.email });
 
-      await applyCreemCheckoutCredit(
+      const credited = await applyCreemCheckoutCredit(
         {
           webhookId,
           userId,
@@ -113,6 +114,14 @@ function createConfiguredWebhookHandler(
 
       revalidatePath("/dashboard/billing");
       revalidatePath("/dashboard");
+
+      // Creem can deliver the same webhook twice; only the call that credited counts
+      if (credited) {
+        await captureServerEvent(userId, "purchase_completed", {
+          plan: "starter_pack",
+          product_id: configuredProductId,
+        });
+      }
     },
   });
 }

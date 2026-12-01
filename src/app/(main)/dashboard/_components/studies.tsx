@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import TourDashboard from "./dashboard-tour";
+import { planFor } from "@/lib/billing/plan";
 
 export async function Studies({ showTour = false }: { showTour?: boolean }) {
   const user = await getCurrentUser();
@@ -39,6 +40,7 @@ export async function Studies({ showTour = false }: { showTour?: boolean }) {
           userId={user.id}
           studyLimit={studyLimit}
           studyCount={studyCount}
+          plan={planFor(user.creemCustomerId)}
           creemProductId={env.NEXT_PUBLIC_CREEM_PRODUCT_ID}
           paymentsEnabled={env.NEXT_PUBLIC_CREEM_PAYMENTS_ENABLED}
           index={0}
