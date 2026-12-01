@@ -1,15 +1,16 @@
 "use server";
 
 import { db } from "@/db";
-import { participants, studies, treeConfigs, treeTaskResults, treeTasks } from "@/db/schema";
+import { participants, studies, treeConfigs, treeTaskResults, treeTasks, users } from "@/db/schema";
 import { nanoid } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
-import { desc, and, ne, eq, sql, count, inArray, isNull } from "drizzle-orm";
+import { desc, and, ne, eq, sql, count, inArray, isNull, isNotNull } from "drizzle-orm";
 import * as z from "zod";
 import { StudyFormData, TreeNode } from "@/lib/types/tree-test";
 import { getDefaultLanguage } from "@/lib/languages";
-import { canCreateStudy } from "@/lib/billing/study-limit";
+import { canCreateStudy, planForStudyLimit } from "@/lib/billing/study-limit";
+import { captureServerEvent } from "@/lib/posthog/server-events";
 import { ForbiddenError } from "@/lib/treetest/forbidden-error";
 import { requireStudyAccess } from "@/lib/treetest/study-access";
 import { parseAcceptedAnswers, rescoreResult, scoreSubmission } from "@/lib/treetest/scoring";
@@ -77,6 +78,12 @@ export async function createStudy(type: "tree_test" | "card_sort") {
 
     revalidatePath("/dashboard");
 
+    await captureServerEvent(user.id, "study_created", {
+      study_id: studyId,
+      study_type: type,
+      plan: planForStudyLimit(user.studyLimit),
+    });
+
     return { id: studyId };
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
@@ -92,6 +99,10 @@ export async function updateStudyStatus(id: string, status: "draft" | "active" |
   }
 
   try {
+    const [before] = await db
+      .select({ status: studies.status, type: studies.type })
+      .from(studies)
+      .where(and(eq(studies.id, id), eq(studies.userId, user.id)));
     const result = await db
       .update(studies)
       .set({ status, updatedAt: new Date() })
@@ -100,6 +111,15 @@ export async function updateStudyStatus(id: string, status: "draft" | "active" |
     if (result.rowsAffected === 0) throw new ForbiddenError();
 
     revalidatePath(`/treetest/setup/${id}`);
+
+    // Only a draft going live counts; reopening a closed study isn't a new launch
+    if (before?.status === "draft" && status === "active") {
+      await captureServerEvent(user.id, "study_launched", {
+        study_id: id,
+        study_type: before.type,
+        plan: planForStudyLimit(user.studyLimit),
+      });
+    }
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
     console.error("Failed to update study status:", error);
@@ -719,11 +739,48 @@ export async function updateParticipantCompletion(
       );
     if (result.rowsAffected === 0) throw new ForbiddenError();
 
+    await reportFirstResponse(participantId);
+
     return { success: true };
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
     console.error("Failed to update participant completion time:", error);
     throw new Error("Failed to update participant completion time");
+  }
+}
+
+/**
+ * Tells PostHog when a study gets its first completed response, under the owner's id.
+ * Runs after the completion is saved; a failure here never fails the completion.
+ */
+async function reportFirstResponse(participantId: string) {
+  try {
+    const [study] = await db
+      .select({
+        id: studies.id,
+        type: studies.type,
+        ownerId: studies.userId,
+        studyLimit: users.studyLimit,
+      })
+      .from(participants)
+      .innerJoin(studies, eq(studies.id, participants.studyId))
+      .innerJoin(users, eq(users.id, studies.userId))
+      .where(eq(participants.id, participantId));
+    if (!study) return;
+
+    const [completed] = await db
+      .select({ n: count() })
+      .from(participants)
+      .where(and(eq(participants.studyId, study.id), isNotNull(participants.completedAt)));
+    if (completed.n !== 1) return;
+
+    await captureServerEvent(study.ownerId, "first_response_received", {
+      study_id: study.id,
+      study_type: study.type,
+      plan: planForStudyLimit(study.studyLimit),
+    });
+  } catch (error) {
+    console.warn("Failed to report first response:", error);
   }
 }
 

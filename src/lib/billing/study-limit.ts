@@ -22,3 +22,8 @@ export function canCreateStudy(studyCount: number, studyLimit: number): boolean 
 export function isStudyCreationBlocked(studyCount: number, studyLimit: number): boolean {
   return !canCreateStudy(studyCount, studyLimit);
 }
+
+/** The plan name analytics reports: a limit above the free default means the user bought a pack. */
+export function planForStudyLimit(studyLimit: number): "free" | "starter_pack" {
+  return studyLimit > DEFAULT_STUDY_LIMIT ? "starter_pack" : "free";
+}

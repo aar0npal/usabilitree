@@ -22,7 +22,7 @@ import { createStudy } from "@/lib/treetest/actions";
 import { createSampleTreeTestStudy } from "@/lib/treetest/sample-actions";
 import * as Sentry from "@sentry/react";
 import { CREEM_API } from "@/lib/constants";
-import { STUDIES_PER_PURCHASE } from "@/lib/billing/study-limit";
+import { STUDIES_PER_PURCHASE, planForStudyLimit } from "@/lib/billing/study-limit";
 import { usePostHog } from "posthog-js/react";
 
 const MotionButton = motion.create(Button);
@@ -50,9 +50,21 @@ export const NewStudy = ({
   const [isCreatePending, startCreateTransaction] = React.useTransition();
   const [showTypeDialog, setShowTypeDialog] = React.useState(false);
   const [showUpgradeDialog, setShowUpgradeDialog] = React.useState(false);
+  const posthog = usePostHog();
+
+  // The cap usually stops people here in the browser, before the server is asked
+  const reportLimitReached = (studyType?: string) => {
+    posthog?.capture("limit_reached", {
+      study_type: studyType ?? null,
+      plan: planForStudyLimit(studyLimit),
+      study_limit: studyLimit,
+      study_count: studyCount,
+    });
+  };
 
   const handleClick = () => {
     if (!isEligible) {
+      reportLimitReached();
       setShowUpgradeDialog(true);
       return;
     }
@@ -81,6 +93,7 @@ export const NewStudy = ({
           error instanceof Error &&
           (error.name === "ForbiddenError" || error.message === "Study limit reached");
         if (limitReached) {
+          reportLimitReached(type);
           toast.error("Study limit reached");
           setShowUpgradeDialog(true);
         } else {
