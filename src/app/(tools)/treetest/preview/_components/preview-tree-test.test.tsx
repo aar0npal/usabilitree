@@ -51,7 +51,7 @@ describe("TestPreviewPage under page translation", () => {
   });
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -77,5 +77,27 @@ describe("TestPreviewPage under page translation", () => {
     await act(async () => vi.advanceTimersByTime(5000));
     await act(async () => button().click());
     expect(push).toHaveBeenCalledWith("/treetest/preview/study-1/tasks");
+  });
+
+  it("leaves the Start Test button alone during the countdown", async () => {
+    await act(async () => root.render(<TestPreviewPage params={{ id: "study-1" }} />));
+    await act(async () => container.querySelector("button")!.click());
+
+    // Every change inside the button makes a page translator re-translate it, which flickers
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => changes.push(...records));
+    observer.observe(container.querySelector("button")!, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    await act(async () => vi.advanceTimersByTime(4900));
+    await Promise.resolve();
+    expect(changes).toHaveLength(0);
+
+    await act(async () => vi.advanceTimersByTime(100));
+    observer.disconnect();
+    expect(container.querySelector("button")!.disabled).toBe(false);
   });
 });
