@@ -98,6 +98,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "discord-api-types": "^0.37.104",
     "drizzle-kit": "^0.28.0",
+    "jsdom": "^31.0.1",
     "lint-staged": "^15.2.10",
     "oxfmt": "^0.43.0",
     "oxlint": "^1.58.0",
