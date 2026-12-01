@@ -108,8 +108,9 @@ const TestPreviewPage = ({ params }: { params: { id: string } }) => {
                 <MarkdownPreview content={welcomeMessage} />
               )}
               <div className="flex justify-end">
+                {/* Labels sit in their own spans: page translators replace bare text nodes, and React crashes when it later removes them. */}
                 <Button onClick={handleNextClick} disabled={welcomeMessage === null}>
-                  {customText?.nextButton || "Next"}
+                  <span key="next">{customText?.nextButton || "Next"}</span>
                 </Button>
               </div>
             </div>
@@ -144,7 +145,7 @@ const TestPreviewPage = ({ params }: { params: { id: string } }) => {
                       />
                     </svg>
                   )}
-                  {customText?.startTest || "Start Test"}
+                  <span key="start">{customText?.startTest || "Start Test"}</span>
                 </Button>
               </div>
             </div>
