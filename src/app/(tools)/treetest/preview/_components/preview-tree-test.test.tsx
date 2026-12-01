@@ -51,7 +51,10 @@ describe("TestPreviewPage under page translation", () => {
   });
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // Fake every clock, so a countdown driven by setInterval or Date would show up in the tests too
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
