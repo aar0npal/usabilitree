@@ -24,7 +24,6 @@ const TestLivePage = ({ params }: { params: { id: string } }) => {
   const [error, setError] = useState<string | null>(null);
   const [canStart, setCanStart] = useState(false);
   const [isCompleted, setIsCompleted] = useState<boolean | null>(null);
-  const [progress, setProgress] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -41,26 +40,13 @@ const TestLivePage = ({ params }: { params: { id: string } }) => {
       });
   }, [params.id]);
 
+  // One timer, not per-frame state: re-rendering the button every frame makes page
+  // translators re-translate it, so the label flickers. CSS animates the ring.
   useEffect(() => {
-    if (showInstructions) {
-      setCanStart(false);
-      setProgress(0);
-
-      const startTime = Date.now();
-      const interval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const progressPercent = Math.min(100, (elapsed / INSTRUCTION_DELAY_MS) * 100);
-
-        setProgress(progressPercent);
-
-        if (elapsed >= INSTRUCTION_DELAY_MS) {
-          setCanStart(true);
-          clearInterval(interval);
-        }
-      }, 50);
-
-      return () => clearInterval(interval);
-    }
+    if (!showInstructions) return;
+    setCanStart(false);
+    const timer = setTimeout(() => setCanStart(true), INSTRUCTION_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [showInstructions]);
 
   const handleNextClick = useCallback(() => {
@@ -152,11 +138,11 @@ const TestLivePage = ({ params }: { params: { id: string } }) => {
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                       />
                       <path
-                        className="stroke-current transition-all duration-75 ease-out"
+                        className="instruction-countdown stroke-current"
+                        style={{ animationDuration: `${INSTRUCTION_DELAY_MS}ms` }}
                         fill="none"
                         strokeWidth="5"
                         strokeLinecap="round"
-                        strokeDasharray={`${progress}, 100`}
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                       />
                     </svg>
