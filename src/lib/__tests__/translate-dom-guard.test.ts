@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { installTranslateDomGuard, type NodeMethods } from "../translate-dom-guard";
 
 // Minimal stand-in for DOM nodes: the real methods throw when the node is not a child.
@@ -28,7 +28,8 @@ class FakeNode {
 }
 
 const proto = FakeNode.prototype as unknown as NodeMethods;
-installTranslateDomGuard(proto);
+const onGuard = vi.fn();
+installTranslateDomGuard(proto, onGuard);
 
 // What a page translator does: take the text node out and put its own element in its place.
 function translate(parent: FakeNode, text: FakeNode) {
@@ -40,6 +41,8 @@ function translate(parent: FakeNode, text: FakeNode) {
 }
 
 describe("installTranslateDomGuard", () => {
+  beforeEach(() => onGuard.mockClear());
+
   it("still removes and inserts real children", () => {
     const parent = new FakeNode();
     const a = new FakeNode();
@@ -49,6 +52,7 @@ describe("installTranslateDomGuard", () => {
     expect(parent.childNodes).toEqual([a, b]);
     parent.removeChild(a);
     expect(parent.childNodes).toEqual([b]);
+    expect(onGuard).not.toHaveBeenCalled();
   });
 
   it("skips removing a node a translator already replaced", () => {
@@ -59,6 +63,7 @@ describe("installTranslateDomGuard", () => {
 
     expect(button.removeChild(label)).toBe(label);
     expect(button.childNodes).toEqual([font]);
+    expect(onGuard).toHaveBeenCalledWith("removeChild");
   });
 
   it("appends when the reference node was replaced", () => {
@@ -70,6 +75,7 @@ describe("installTranslateDomGuard", () => {
 
     button.insertBefore(icon, label);
     expect(button.childNodes).toEqual([font, icon]);
+    expect(onGuard).toHaveBeenCalledWith("insertBefore");
   });
 
   it("wraps the methods only once", () => {

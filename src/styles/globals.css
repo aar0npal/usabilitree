@@ -167,3 +167,18 @@
     transform: rotate(360deg);
   }
 }
+
+/* Start Test countdown ring. CSS runs it so the button doesn't re-render every frame. */
+.instruction-countdown {
+  animation-name: instruction-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes instruction-countdown {
+  from {
+    stroke-dasharray: 0, 100;
+  }
+  to {
+    stroke-dasharray: 100, 100;
+  }
+}
