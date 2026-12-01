@@ -73,4 +73,50 @@ describe("product events", () => {
       ],
     ]);
   });
+
+  it("sends study_launched once when two tabs launch the same draft together", async () => {
+    await seedStudy(testDb, { id: "two-tabs", status: "draft" });
+
+    await Promise.all([
+      updateStudyStatus("two-tabs", "active"),
+      updateStudyStatus("two-tabs", "active"),
+    ]);
+
+    expect(eventsNamed("study_launched")).toHaveLength(1);
+  });
+
+  it("sends first_response_received once when two participants finish together", async () => {
+    const { participantId } = await seedStudy(testDb, { id: "together", status: "active" });
+    await testDb
+      .insert(participants)
+      .values({ id: "together-second", studyId: "together", sessionId: "together-session-2" });
+
+    await Promise.all([
+      updateParticipantCompletion(participantId, 30),
+      updateParticipantCompletion("together-second", 40),
+    ]);
+
+    expect(eventsNamed("first_response_received")).toHaveLength(1);
+  });
+
+  it("labels users with a Creem purchase as starter_pack", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      ...owner,
+      studyLimit: 7,
+      creemCustomerId: "cust_1",
+    } as never);
+    await createStudy("tree_test");
+    expect(eventsNamed("study_created")[0][2]).toMatchObject({ plan: "starter_pack" });
+  });
+
+  it("labels a raised limit without a purchase as free", async () => {
+    // Migration 0005 raised every existing user's limit to 7 without a purchase
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      ...owner,
+      studyLimit: 7,
+      creemCustomerId: null,
+    } as never);
+    await createStudy("tree_test");
+    expect(eventsNamed("study_created")[0][2]).toMatchObject({ plan: "free" });
+  });
 });

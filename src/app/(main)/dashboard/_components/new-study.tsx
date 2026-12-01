@@ -22,7 +22,8 @@ import { createStudy } from "@/lib/treetest/actions";
 import { createSampleTreeTestStudy } from "@/lib/treetest/sample-actions";
 import * as Sentry from "@sentry/react";
 import { CREEM_API } from "@/lib/constants";
-import { STUDIES_PER_PURCHASE, planForStudyLimit } from "@/lib/billing/study-limit";
+import { STUDIES_PER_PURCHASE } from "@/lib/billing/study-limit";
+import type { Plan } from "@/lib/billing/plan";
 import { usePostHog } from "posthog-js/react";
 
 const MotionButton = motion.create(Button);
@@ -32,6 +33,7 @@ interface NewPostProps {
   userId: string;
   studyLimit: number;
   studyCount: number;
+  plan: Plan;
   creemProductId?: string;
   paymentsEnabled?: boolean;
   index?: number;
@@ -42,6 +44,7 @@ export const NewStudy = ({
   userId,
   studyLimit,
   studyCount,
+  plan,
   creemProductId,
   paymentsEnabled = false,
   index = 0,
@@ -56,7 +59,7 @@ export const NewStudy = ({
   const reportLimitReached = (studyType?: string) => {
     posthog?.capture("limit_reached", {
       study_type: studyType ?? null,
-      plan: planForStudyLimit(studyLimit),
+      plan,
       study_limit: studyLimit,
       study_count: studyCount,
     });

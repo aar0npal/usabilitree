@@ -9,7 +9,8 @@ import { desc, and, ne, eq, sql, count, inArray, isNull, isNotNull } from "drizz
 import * as z from "zod";
 import { StudyFormData, TreeNode } from "@/lib/types/tree-test";
 import { getDefaultLanguage } from "@/lib/languages";
-import { canCreateStudy, planForStudyLimit } from "@/lib/billing/study-limit";
+import { canCreateStudy } from "@/lib/billing/study-limit";
+import { planFor } from "@/lib/billing/plan";
 import { captureServerEvent } from "@/lib/posthog/server-events";
 import { ForbiddenError } from "@/lib/treetest/forbidden-error";
 import { requireStudyAccess } from "@/lib/treetest/study-access";
@@ -81,7 +82,7 @@ export async function createStudy(type: "tree_test" | "card_sort") {
     await captureServerEvent(user.id, "study_created", {
       study_id: studyId,
       study_type: type,
-      plan: planForStudyLimit(user.studyLimit),
+      plan: planFor(user.creemCustomerId),
     });
 
     return { id: studyId };
@@ -99,10 +100,25 @@ export async function updateStudyStatus(id: string, status: "draft" | "active" |
   }
 
   try {
-    const [before] = await db
-      .select({ status: studies.status, type: studies.type })
-      .from(studies)
-      .where(and(eq(studies.id, id), eq(studies.userId, user.id)));
+    // Going live from draft is a launch. One conditional update decides it, so two tabs
+    // launching together can't both count; reopening a closed study isn't a launch.
+    if (status === "active") {
+      const launched = await db
+        .update(studies)
+        .set({ status, updatedAt: new Date() })
+        .where(and(eq(studies.id, id), eq(studies.userId, user.id), eq(studies.status, "draft")))
+        .returning({ type: studies.type });
+      if (launched.length > 0) {
+        revalidatePath(`/treetest/setup/${id}`);
+        await captureServerEvent(user.id, "study_launched", {
+          study_id: id,
+          study_type: launched[0].type,
+          plan: planFor(user.creemCustomerId),
+        });
+        return;
+      }
+    }
+
     const result = await db
       .update(studies)
       .set({ status, updatedAt: new Date() })
@@ -111,15 +127,6 @@ export async function updateStudyStatus(id: string, status: "draft" | "active" |
     if (result.rowsAffected === 0) throw new ForbiddenError();
 
     revalidatePath(`/treetest/setup/${id}`);
-
-    // Only a draft going live counts; reopening a closed study isn't a new launch
-    if (before?.status === "draft" && status === "active") {
-      await captureServerEvent(user.id, "study_launched", {
-        study_id: id,
-        study_type: before.type,
-        plan: planForStudyLimit(user.studyLimit),
-      });
-    }
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
     console.error("Failed to update study status:", error);
@@ -760,7 +767,7 @@ async function reportFirstResponse(participantId: string) {
         id: studies.id,
         type: studies.type,
         ownerId: studies.userId,
-        studyLimit: users.studyLimit,
+        creemCustomerId: users.creemCustomerId,
       })
       .from(participants)
       .innerJoin(studies, eq(studies.id, participants.studyId))
@@ -768,16 +775,20 @@ async function reportFirstResponse(participantId: string) {
       .where(eq(participants.id, participantId));
     if (!study) return;
 
-    const [completed] = await db
-      .select({ n: count() })
+    // The study's earliest completion is the first response. Only one call can be the
+    // earliest, even when two participants finish together and both saves land first.
+    const [first] = await db
+      .select({ id: participants.id })
       .from(participants)
-      .where(and(eq(participants.studyId, study.id), isNotNull(participants.completedAt)));
-    if (completed.n !== 1) return;
+      .where(and(eq(participants.studyId, study.id), isNotNull(participants.completedAt)))
+      .orderBy(participants.completedAt, participants.id)
+      .limit(1);
+    if (first?.id !== participantId) return;
 
     await captureServerEvent(study.ownerId, "first_response_received", {
       study_id: study.id,
       study_type: study.type,
-      plan: planForStudyLimit(study.studyLimit),
+      plan: planFor(study.creemCustomerId),
     });
   } catch (error) {
     console.warn("Failed to report first response:", error);
