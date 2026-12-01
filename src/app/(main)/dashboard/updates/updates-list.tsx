@@ -414,6 +414,19 @@ const updates: Update[] = [
     ],
     editorDemos: true,
   },
+  {
+    id: "31",
+    date: "2026-12-01",
+    title: "Translated Page Fixes",
+    description:
+      "Fixed crashes when your browser translates the page, for example with Google Translate.",
+    type: "fix",
+    details: [
+      "Setting up, previewing and taking a study no longer crash on a translated page.",
+      "The Start Test countdown no longer flickers on a translated page.",
+      "Thank you to the user who reported this!",
+    ],
+  },
 ];
 
 export function UpdatesList() {
