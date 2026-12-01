@@ -107,6 +107,7 @@ export function TreeTestComponent({ config, initialTaskIndex = 0, onTaskChange }
   const handleConfidenceSubmit = async () => {
     if (!selectedLink || submittingRef.current) return;
 
+    let finished = false;
     try {
       submittingRef.current = true;
       setIsSubmitting(true);
@@ -141,21 +142,25 @@ export function TreeTestComponent({ config, initialTaskIndex = 0, onTaskChange }
       setShowConfidenceModal(false);
       setConfidenceLevel(undefined);
       setSelectedLink(undefined);
-      moveToNextTask();
+      finished = moveToNextTask();
     } catch (error) {
       toast("Error submitting task result", {
         icon: <ExclamationTriangleIcon className="h-5 w-5 text-destructive" />,
       });
       Sentry.captureException(error);
     } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
+      // After the last task, stay locked while the completed page loads, so another tap can't save again
+      if (!finished) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
   const skipTask = async () => {
     if (submittingRef.current) return;
 
+    let finished = false;
     try {
       submittingRef.current = true;
       setIsSubmitting(true);
@@ -178,18 +183,22 @@ export function TreeTestComponent({ config, initialTaskIndex = 0, onTaskChange }
       }
 
       //setResults((prev) => [...prev, { taskId: config.tasks[currentTask].id, skipped: true }]);
-      moveToNextTask();
+      finished = moveToNextTask();
     } catch (error) {
       toast("Error submitting task result", {
         icon: <ExclamationTriangleIcon className="h-5 w-5 text-destructive" />,
       });
       Sentry.captureException(error);
     } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
+      // After the last task, stay locked while the completed page loads, so another tap can't save again
+      if (!finished) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
+  // Returns true when the study is over and the page is leaving for the completed page
   const moveToNextTask = () => {
     if (currentTask < config.tasks.length - 1) {
       setCurrentTask((prev) => Math.min(prev + 1, config.tasks.length - 1));
@@ -198,9 +207,10 @@ export function TreeTestComponent({ config, initialTaskIndex = 0, onTaskChange }
       setStartTime(undefined);
       setPathTaken("");
       scrollToTop();
-    } else {
-      router.push("completed");
+      return false;
     }
+    router.push("completed");
+    return true;
   };
 
   return (

@@ -128,6 +128,20 @@ describe("skip task", () => {
     expect(heading()).toContain("Task 3 of 3");
   });
 
+  it("keeps Skip locked after the last save while the completed page loads", async () => {
+    render(2);
+    startTask();
+    act(() => skipButton().props.onClick());
+    await saveFinishes();
+    expect(push).toHaveBeenCalledWith("completed");
+    expect(skipButton().props.disabled).toBe(true);
+
+    act(() => skipButton().props.onClick());
+    await saveFinishes();
+    expect(store).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledOnce();
+  });
+
   it("stays on the task and lets the participant retry when the save fails", async () => {
     store.mockRejectedValueOnce(new Error("Network"));
     render();
