@@ -38,7 +38,7 @@ describe("applyCreemCheckoutCredit", () => {
   });
 
   it("increments study limit on first webhook id", async () => {
-    await applyCreemCheckoutCredit(
+    const credited = await applyCreemCheckoutCredit(
       { webhookId: "evt_first", userId: "user_test_webhook_01" },
       memDb
     );
@@ -48,11 +48,12 @@ describe("applyCreemCheckoutCredit", () => {
       .from(schema.users)
       .where(eq(schema.users.id, "user_test_webhook_01"));
 
+    expect(credited).toBe(true);
     expect(row?.studyLimit).toBe(8);
   });
 
   it("does not increment again for the same webhook id", async () => {
-    await applyCreemCheckoutCredit(
+    const credited = await applyCreemCheckoutCredit(
       { webhookId: "evt_first", userId: "user_test_webhook_01" },
       memDb
     );
@@ -62,6 +63,7 @@ describe("applyCreemCheckoutCredit", () => {
       .from(schema.users)
       .where(eq(schema.users.id, "user_test_webhook_01"));
 
+    expect(credited).toBe(false);
     expect(row?.studyLimit).toBe(8);
   });
 

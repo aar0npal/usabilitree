@@ -6,10 +6,11 @@ import { STUDIES_PER_PURCHASE } from "./study-limit";
 export async function applyCreemCheckoutCredit(
   opts: { webhookId: string; userId: string; customerId?: string },
   database: LibSQLDatabase<typeof schema>
-): Promise<void> {
+): Promise<boolean> {
   const { webhookId, userId, customerId } = opts;
 
-  await database.transaction(async (tx) => {
+  // Returns true only when this call credited the purchase, not for a repeated webhook
+  return database.transaction(async (tx) => {
     const inserted = await tx
       .insert(schema.creemProcessedWebhooks)
       .values({ webhookId })
@@ -17,7 +18,7 @@ export async function applyCreemCheckoutCredit(
       .returning({ id: schema.creemProcessedWebhooks.webhookId });
 
     if (inserted.length === 0) {
-      return;
+      return false;
     }
 
     const updated = await tx
@@ -31,5 +32,6 @@ export async function applyCreemCheckoutCredit(
     if (updated.rowsAffected === 0) {
       throw new Error("Creem checkout credit: no user row for userId");
     }
+    return true;
   });
 }

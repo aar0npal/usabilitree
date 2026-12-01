@@ -1,15 +1,17 @@
 "use server";
 
 import { db } from "@/db";
-import { participants, studies, treeConfigs, treeTaskResults, treeTasks } from "@/db/schema";
+import { participants, studies, treeConfigs, treeTaskResults, treeTasks, users } from "@/db/schema";
 import { nanoid } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
-import { desc, and, ne, eq, sql, count, inArray, isNull } from "drizzle-orm";
+import { desc, and, ne, eq, sql, count, inArray, isNull, isNotNull } from "drizzle-orm";
 import * as z from "zod";
 import { StudyFormData, TreeNode } from "@/lib/types/tree-test";
 import { getDefaultLanguage } from "@/lib/languages";
 import { canCreateStudy } from "@/lib/billing/study-limit";
+import { planFor } from "@/lib/billing/plan";
+import { captureServerEvent } from "@/lib/posthog/server-events";
 import { ForbiddenError } from "@/lib/treetest/forbidden-error";
 import { requireStudyAccess } from "@/lib/treetest/study-access";
 import { parseAcceptedAnswers, rescoreResult, scoreSubmission } from "@/lib/treetest/scoring";
@@ -77,6 +79,12 @@ export async function createStudy(type: "tree_test" | "card_sort") {
 
     revalidatePath("/dashboard");
 
+    await captureServerEvent(user.id, "study_created", {
+      study_id: studyId,
+      study_type: type,
+      plan: planFor(user.creemCustomerId),
+    });
+
     return { id: studyId };
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
@@ -92,6 +100,25 @@ export async function updateStudyStatus(id: string, status: "draft" | "active" |
   }
 
   try {
+    // Going live from draft is a launch. One conditional update decides it, so two tabs
+    // launching together can't both count; reopening a closed study isn't a launch.
+    if (status === "active") {
+      const launched = await db
+        .update(studies)
+        .set({ status, updatedAt: new Date() })
+        .where(and(eq(studies.id, id), eq(studies.userId, user.id), eq(studies.status, "draft")))
+        .returning({ type: studies.type });
+      if (launched.length > 0) {
+        revalidatePath(`/treetest/setup/${id}`);
+        await captureServerEvent(user.id, "study_launched", {
+          study_id: id,
+          study_type: launched[0].type,
+          plan: planFor(user.creemCustomerId),
+        });
+        return;
+      }
+    }
+
     const result = await db
       .update(studies)
       .set({ status, updatedAt: new Date() })
@@ -719,11 +746,52 @@ export async function updateParticipantCompletion(
       );
     if (result.rowsAffected === 0) throw new ForbiddenError();
 
+    await reportFirstResponse(participantId);
+
     return { success: true };
   } catch (error) {
     if (error instanceof ForbiddenError) throw error;
     console.error("Failed to update participant completion time:", error);
     throw new Error("Failed to update participant completion time");
+  }
+}
+
+/**
+ * Tells PostHog when a study gets its first completed response, under the owner's id.
+ * Runs after the completion is saved; a failure here never fails the completion.
+ */
+async function reportFirstResponse(participantId: string) {
+  try {
+    const [study] = await db
+      .select({
+        id: studies.id,
+        type: studies.type,
+        ownerId: studies.userId,
+        creemCustomerId: users.creemCustomerId,
+      })
+      .from(participants)
+      .innerJoin(studies, eq(studies.id, participants.studyId))
+      .innerJoin(users, eq(users.id, studies.userId))
+      .where(eq(participants.id, participantId));
+    if (!study) return;
+
+    // The study's earliest completion is the first response. Only one call can be the
+    // earliest, even when two participants finish together and both saves land first.
+    const [first] = await db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(and(eq(participants.studyId, study.id), isNotNull(participants.completedAt)))
+      .orderBy(participants.completedAt, participants.id)
+      .limit(1);
+    if (first?.id !== participantId) return;
+
+    await captureServerEvent(study.ownerId, "first_response_received", {
+      study_id: study.id,
+      study_type: study.type,
+      plan: planFor(study.creemCustomerId),
+    });
+  } catch (error) {
+    console.warn("Failed to report first response:", error);
   }
 }
 
