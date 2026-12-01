@@ -10,6 +10,7 @@ import { CSPostHogProvider } from "@/providers/posthog-provider";
 import PostHogPageView from "@/components/posthog/post-hog-page-view-";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/react";
+import { TranslateDomGuard } from "@/components/translate-dom-guard";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -54,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <TranslateDomGuard />
         <CSPostHogProvider>
           <AppThemeProvider>
             <Suspense fallback={null}>
