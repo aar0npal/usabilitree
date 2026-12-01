@@ -37,4 +37,28 @@ describe("safeStorage", () => {
     safeStorage.removeItem("blocked");
     expect(safeStorage.getItem("blocked")).toBeNull();
   });
+
+  it("reads back a value whose write failed because storage is full", () => {
+    const store = new Map<string, string>([["participantId", "old-participant"]]);
+    let full = true;
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (full) throw new DOMException("Quota exceeded", "QuotaExceededError");
+        store.set(key, value);
+      },
+      removeItem: (key: string) => store.delete(key),
+    });
+
+    safeStorage.setItem("participantId", "new-participant");
+    expect(safeStorage.getItem("participantId")).toBe("new-participant");
+
+    full = false;
+    safeStorage.setItem("participantId", "saved-participant");
+    expect(store.get("participantId")).toBe("saved-participant");
+    expect(safeStorage.getItem("participantId")).toBe("saved-participant");
+
+    safeStorage.removeItem("participantId");
+    expect(safeStorage.getItem("participantId")).toBeNull();
+  });
 });
