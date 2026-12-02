@@ -11,7 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Collapse, Keyboard, Phone, Roll, Stage, Toggle, type Act } from "../../kit";
-import { EDITOR_DEMO_LOOP_MS } from "../../editor-demo-timing";
+import { EDITOR_DEMO_LOOP_MS, EDITOR_DEMO_SPEED } from "../../editor-demo-timing";
 import "./phone.css";
 
 type RowId = "permits" | "new" | "health";
@@ -254,6 +254,7 @@ export default function UsabilitreeTreeEditorPhone() {
       script={script}
       play="once"
       loopMs={EDITOR_DEMO_LOOP_MS}
+      speed={EDITOR_DEMO_SPEED}
       cursor={{ at: { wide: { x: 300, y: 560 }, compact: { x: 260, y: 500 } }, style: "touch" }}
       className="utp"
     >

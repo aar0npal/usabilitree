@@ -4,7 +4,12 @@ import TreeDesktop from "./examples/usabilitree-tree-editor";
 import TreePhone from "./examples/usabilitree-tree-editor-phone";
 import TasksDesktop from "./examples/usabilitree-tasks-editor";
 import TasksPhone from "./examples/usabilitree-tasks-editor-phone";
-import { EDITOR_DEMO_LOOP_MS } from "./editor-demo-timing";
+import {
+  EDITOR_DEMO_ACTION_MS,
+  EDITOR_DEMO_LOOP_MS,
+  EDITOR_DEMO_RESET_MS,
+  EDITOR_DEMO_SPEED,
+} from "./editor-demo-timing";
 import type { Act, Point } from "./kit";
 
 const cases = [
@@ -20,7 +25,11 @@ describe("short onboarding stories", () => {
     async (_, Demo, phone) => {
       const scene = Demo();
       expect(scene.props.loopMs).toBe(EDITOR_DEMO_LOOP_MS);
-      expect(EDITOR_DEMO_LOOP_MS).toBeLessThanOrEqual(5000);
+      expect(scene.props.speed).toBe(EDITOR_DEMO_SPEED);
+      // The story itself (fade excluded) plays for 5s of real time
+      expect((EDITOR_DEMO_LOOP_MS - EDITOR_DEMO_RESET_MS) / EDITOR_DEMO_SPEED).toBeCloseTo(
+        EDITOR_DEMO_ACTION_MS
+      );
       expect(scene.props.poster.name || scene.props.poster.desc).toMatch(/Renew a permit|check-up/);
       for (const layout of ["wide", "compact"] as const) {
         let elapsed = 0;
@@ -58,7 +67,7 @@ describe("short onboarding stories", () => {
           },
         };
         await scene.props.script(actor);
-        expect(elapsed).toBeLessThan(EDITOR_DEMO_LOOP_MS - 490);
+        expect(elapsed).toBeLessThan(EDITOR_DEMO_LOOP_MS - EDITOR_DEMO_RESET_MS);
         expect(state.name || state.desc).toMatch(/Renew a permit|check-up/);
         if ("picked" in state) expect(state.picked).toBe(true);
         else {

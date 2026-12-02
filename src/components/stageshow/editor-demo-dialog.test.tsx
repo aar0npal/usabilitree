@@ -183,7 +183,7 @@ describe("popup analytics", () => {
     expect(analytics.capture).toHaveBeenCalledExactlyOnceWith("onboarding_demo_shown", {
       editor: "tree",
       variant: phone ? "phone" : "desktop",
-      loop_ms: 4800,
+      loop_ms: 5568,
     });
     tree.close();
     expect(analytics.capture).toHaveBeenCalledTimes(1);
@@ -197,9 +197,9 @@ describe("popup analytics", () => {
     expect(analytics.capture).toHaveBeenLastCalledWith("onboarding_demo_closed", {
       editor: "tree",
       variant: phone ? "phone" : "desktop",
-      loop_ms: 4800,
+      loop_ms: 5568,
       ms_open: 2300,
-      loops_seen: 0.5,
+      loops_seen: 0.4,
       close_method: "close_button",
     });
   });
@@ -214,9 +214,9 @@ describe("popup analytics", () => {
     expect(analytics.capture).toHaveBeenLastCalledWith("onboarding_demo_closed", {
       editor: "tasks",
       variant: "desktop",
-      loop_ms: 4800,
+      loop_ms: 5568,
       ms_open: 7200,
-      loops_seen: 1.5,
+      loops_seen: 1.3,
       close_method: method,
     });
   });

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { ONBOARDING_STORAGE_KEYS, type EditorDemoKind } from "@/lib/onboarding";
 import { EditorDemo } from "./editor-demo";
-import { EDITOR_DEMO_LOOP_MS, EDITOR_DEMO_PHONE_QUERY } from "./editor-demo-timing";
+import { EDITOR_DEMO_CYCLE_MS, EDITOR_DEMO_PHONE_QUERY } from "./editor-demo-timing";
 
 type CloseMethod = "close_button" | "escape" | "outside_click";
 
@@ -49,7 +49,7 @@ export function EditorDemoDialog({ editor }: { editor: EditorDemoKind }) {
         posthog?.capture("onboarding_demo_shown", {
           editor,
           variant,
-          loop_ms: EDITOR_DEMO_LOOP_MS,
+          loop_ms: EDITOR_DEMO_CYCLE_MS,
         });
       } catch {
         // Analytics must not affect the popup.
@@ -73,9 +73,9 @@ export function EditorDemoDialog({ editor }: { editor: EditorDemoKind }) {
       posthog?.capture("onboarding_demo_closed", {
         editor: current.editor,
         variant: current.variant,
-        loop_ms: EDITOR_DEMO_LOOP_MS,
+        loop_ms: EDITOR_DEMO_CYCLE_MS,
         ms_open: msOpen,
-        loops_seen: Math.round((msOpen / EDITOR_DEMO_LOOP_MS) * 10) / 10,
+        loops_seen: Math.round((msOpen / EDITOR_DEMO_CYCLE_MS) * 10) / 10,
         close_method: closeMethod.current,
       });
     } catch {

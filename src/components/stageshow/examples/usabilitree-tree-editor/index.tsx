@@ -17,7 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Collapse, Roll, Stage, Toggle, Window, type Act, type Point } from "../../kit";
-import { EDITOR_DEMO_LOOP_MS } from "../../editor-demo-timing";
+import { EDITOR_DEMO_LOOP_MS, EDITOR_DEMO_SPEED } from "../../editor-demo-timing";
 import "./tree.css";
 
 type RowId = "permits" | "new" | "health";
@@ -263,6 +263,7 @@ export default function UsabilitreeTreeEditor() {
       script={script}
       play="once"
       loopMs={EDITOR_DEMO_LOOP_MS}
+      speed={EDITOR_DEMO_SPEED}
       cursor={{ at: OFFSTAGE }}
       className="ute"
     >

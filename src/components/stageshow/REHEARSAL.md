@@ -16,10 +16,12 @@ supersedes the skill's longer hero timing and payoff holds.
   then carry Contact above About us without changing its depth or answer path.
 - Tasks: add and write a task, open its tree picker, search, select Health
   services, then close the picker with the answer chip left in place.
-- All four cycles target **4800ms**, including the 220ms fade out, hidden reset
-  and 220ms fade in. The remaining time holds the result. The stage computes the
-  repeat boundary from the cycle's start, so script waits do not add a second
-  fixed hold. The popup analytics use the same duration constant.
+- Each story plays for **5s of real time**, fade excluded. Scripts are timed for a
+  4800ms cycle (490ms of it the fade out, hidden reset and fade in) and run at
+  `speed` 0.862 (`EDITOR_DEMO_SPEED`), so every beat slows evenly and a full
+  cycle takes about 5.57s. The stage computes the repeat boundary from the
+  cycle's start, so script waits do not add a second fixed hold. The popup
+  analytics report the real cycle length (`EDITOR_DEMO_CYCLE_MS`).
 - The one-second dismissal delay, responsive selection at 768px, pause/resume
   and reduced-motion posters remain.
 

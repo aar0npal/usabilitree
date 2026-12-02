@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Collapse, Field, Popover, Stage, Toggle, Window, type Act } from "../../kit";
-import { EDITOR_DEMO_LOOP_MS } from "../../editor-demo-timing";
+import { EDITOR_DEMO_LOOP_MS, EDITOR_DEMO_SPEED } from "../../editor-demo-timing";
 import "./tasks.css";
 
 type S = {
@@ -180,6 +180,7 @@ export default function UsabilitreeTasksEditor() {
       script={script}
       play="once"
       loopMs={EDITOR_DEMO_LOOP_MS}
+      speed={EDITOR_DEMO_SPEED}
       cursor={{ at: { wide: { x: 640, y: 460 }, compact: { x: 320, y: 390 } } }}
       className="utk"
     >
