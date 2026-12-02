@@ -86,8 +86,6 @@
     0 1px 3px rgb(0 0 0 / 0.1),
     0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
-
-/* shadcn's Badge at text-xs's smaller step. One width for Old and New, so nothing on the label's line shifts as they swap */
 .utk .utk-badge {
   display: inline-grid;
   place-items: center;
@@ -99,14 +97,10 @@
   font-size: 11px;
   font-weight: 600;
 }
-
-/* The secondary variant: today's version, named but not shouted */
 .utk .utk-badge[data-old] {
   background: #e4e4e7;
   color: #52525b;
 }
-
-/* ---- The swap: each version a whole layer, the new one wiped in over the old ---- */
 
 .utk .utk-swap {
   position: relative;
@@ -119,174 +113,18 @@
 }
 
 /* Its last sliver fades as the line reaches the left edge, then it's out of the tree */
-.utk .utk-swap[data-version="new"] .utk-old {
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.15s linear 0.95s,
-    visibility 0s linear 1.1s;
-}
 
 .utk .utk-new {
   background: #fff;
-  clip-path: inset(0 0 0 100%);
-  transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.utk .utk-swap[data-version="new"] .utk-new {
-  clip-path: inset(0);
-}
-
-.utk .utk-wipe {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  transform: translateX(100%);
-  visibility: hidden;
-}
-
-.utk .utk-swap[data-version="new"] .utk-wipe {
-  transform: none;
-  visibility: visible;
-  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.utk .utk-wipe__line {
-  position: absolute;
-  top: -6px;
-  bottom: 0;
-  left: -1px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--utk-fg);
-  opacity: 0;
-}
-
-.utk .utk-swap[data-version="new"] .utk-wipe__line {
-  animation: utk-wipe-line 1.1s linear both;
-}
-
-@keyframes utk-wipe-line {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
+  clip-path: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .utk .utk-wipe {
-    display: none;
-  }
 }
 
 /* ---- v1's Tasks tab ---- */
 
-.utk .utk-v1 {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.utk .utk-v1-card {
-  padding: 16px;
-  border: 1px solid var(--utk-border);
-  border-radius: 8px;
-}
-
-.utk .utk-v1-setting {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 500;
-}
-
-.utk .utk-v1-setting__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.utk .utk-v1-small {
-  color: var(--utk-muted-fg);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-}
-
-.utk .utk-v1-task {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.utk .utk-v1-task__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.utk .utk-v1-task__title {
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.utk .utk-v1-trash {
-  color: #dc2626;
-}
-
-.utk .utk-v1-label {
-  color: var(--utk-muted-fg);
-  font-weight: 500;
-}
-
-.utk .utk-v1-input,
-.utk .utk-v1-textarea {
-  padding: 7px 12px;
-  border: 1px solid var(--utk-border);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.utk .utk-v1-textarea {
-  min-height: 60px;
-}
-
-/* v1's placeholder, in its muted gray */
-.utk .utk-v1-textarea--empty {
-  color: var(--utk-muted-fg);
-}
-
-.utk .utk-v1-answer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-
 /* v1's Button, outline variant, small */
-.utk .utk-v1-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--utk-border);
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
 
 /* ---- The redesign ---- */
 
@@ -298,10 +136,6 @@
   height: 20px;
   padding: 0 2px;
   margin-bottom: 14px;
-}
-
-.utk .utk-old .utk-head {
-  margin-bottom: 16px;
 }
 
 .utk .utk-label {
@@ -693,7 +527,7 @@
   opacity: 1;
 }
 
-.utk .utk-swap[data-version="new"] .utk-new[data-reordering] {
-  clip-path: inset(-16px);
-  transition: none;
+/* The editor is present from the first frame. */
+.utk .utk-new {
+  clip-path: none;
 }

@@ -98,7 +98,6 @@
   align-items: baseline;
   gap: 8px;
   height: 20px;
-  /* On the tabs' first icon and the text edge below it: the textarea's text today, the rows' after */
   padding: 0 12px;
   margin-bottom: 14px;
   white-space: nowrap;
@@ -115,8 +114,6 @@
   font-weight: 600;
   line-height: 14px;
 }
-
-/* The secondary variant: today's version, named but not shouted */
 .ute .ute-badge--old {
   background: #f4f4f5;
   color: #52525b;
@@ -339,11 +336,6 @@
   opacity: 1;
   transition: opacity 0.2s ease;
 }
-
-/* ---- The swap: today's textarea, replaced in place by the new editor ---- */
-
-/* One cell: each version is a whole layer (its header and its body), stacked,
-   so nothing moves and the new one can be wiped in over the old */
 .ute .ute-swap {
   position: relative;
   display: grid;
@@ -354,72 +346,11 @@
   min-width: 0;
 }
 
-.ute .ute-old {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.ute .ute-old .ute-head {
-  align-self: stretch;
-}
-
-/* At column width the placeholder wraps and the button would sit in the fade: a cut control, so it's left out */
-.ute .ss-stage[data-layout="compact"] .ute-parse {
-  display: none;
-}
-
 /* Its last sliver fades as the line reaches the left edge, then it's out of the tree */
-.ute .ute-swap[data-version="new"] .ute-old {
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.15s linear 0.95s,
-    visibility 0s linear 1.1s;
-}
-
-/* v1's Textarea: mono, its placeholder in muted gray */
-.ute .ute-textarea {
-  align-self: stretch;
-  min-height: 158px;
-  /* Its text on the label's edge, inside the 1px border */
-  padding: 8px 12px 8px 11px;
-  border: 1px solid var(--ute-border);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  color: var(--ute-muted-fg);
-  font:
-    14px/20px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  white-space: pre-wrap;
-}
 
 /* v1's Button, default variant */
-.ute .ute-parse {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  margin-top: 16px;
-  padding: 0 16px;
-  border-radius: 6px;
-  background: var(--ute-fg);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* The new version: an opaque layer revealed from the right edge to the left */
 .ute .ute-new {
-  background: #fff;
-  clip-path: inset(0 0 0 100%);
-  transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.ute .ute-swap[data-version="new"] .ute-new {
-  clip-path: inset(0);
+  clip-path: none;
 }
 
 /* The empty state and the rows share this box */
@@ -427,57 +358,9 @@
   position: relative;
 }
 
-/* The line rides the wipe's edge: the whole layer slides, synced to the clip, and the line only fades */
-.ute .ute-wipe {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  transform: translateX(100%);
-  visibility: hidden;
-}
-
-.ute .ute-swap[data-version="new"] .ute-wipe {
-  transform: none;
-  visibility: visible;
-  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.ute .ute-wipe__line {
-  position: absolute;
-  top: -6px;
-  bottom: 0;
-  left: -1px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--ute-fg);
-  opacity: 0;
-}
-
 /* In as it starts, out as it reaches the left edge */
-.ute .ute-swap[data-version="new"] .ute-wipe__line {
-  animation: ute-wipe-line 1.1s linear both;
-}
-
-@keyframes ute-wipe-line {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .ute .ute-wipe {
-    display: none;
-  }
 }
 
 /* ---- The empty state, over where the rows will be ---- */
@@ -699,10 +582,6 @@
   line-height: 12px;
   text-align: center;
 }
-
-/* The approved editor header. Only the NEW layer gets these controls.
-   Its 32px buttons straddle the original 20px head, preserving the label's
-   baseline and the body's position through the wipe. */
 .ute .ute-head--new {
   align-items: center;
   gap: 8px;
@@ -778,9 +657,6 @@
   display: block;
   flex: none;
 }
-
-/* The phone-column illustration uses the touch header; keyboard help belongs
-   to the full desktop shot on a fine pointer. The OLD layer stays intact. */
 .ute .ss-stage[data-layout="compact"] .ute-head-keyboard {
   display: none;
 }
@@ -795,22 +671,10 @@
   margin: 0 -16px;
 }
 
-.ute .ss-stage[data-layout="compact"] .ute-old,
-.ute .ss-stage[data-layout="compact"] .ute-new {
-  padding: 0 16px;
-}
-
 .ute .ss-stage[data-layout="compact"] .ute-head--new {
   padding: 0 0 0 12px;
   margin-right: -8px;
   gap: 3px;
-}
-
-/* Remove the old heading whole before the wipe reaches its letters. Its
-   identical label must not read as a fragment of the new header. */
-.ute .ute-swap[data-version="new"] .ute-old .ute-head {
-  opacity: 0;
-  transition: opacity 160ms ease 300ms;
 }
 
 .ute .ss-stage[data-layout="compact"] .ute-heading {
@@ -900,7 +764,6 @@
 
 .ute .ute-insertion {
   position: absolute;
-  top: 128px;
   right: 8px;
   height: 2px;
   border-radius: 1px;
@@ -1033,4 +896,9 @@
 
 .ute .ute-editor[data-moving] {
   mask-image: linear-gradient(to bottom, transparent, #000 6px);
+}
+
+/* The editor is present from the first frame. */
+.ute .ute-new {
+  clip-path: none;
 }

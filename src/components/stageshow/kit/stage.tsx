@@ -73,6 +73,8 @@ export interface StageProps<S> {
     idle?: number | false;
   };
   play?: Play;
+  /** Total repeating cycle in ms, including its fade and reset. The script must finish before the fade. */
+  loopMs?: number;
   /**
    * A second, smaller design for narrow containers. Below `below` px of
    * container width the stage uses this size, the render's `layout` argument
@@ -126,6 +128,7 @@ export function Stage<S extends object>({
   cursor,
   hover,
   play: playProp = "loop",
+  loopMs,
   compact,
   keys: keysAt = "bottom",
   palette = "accent",
@@ -426,12 +429,14 @@ export function Stage<S extends object>({
     cancelAnimationFrame(resetFrame.current);
     resetFrame.current = 0;
     rootRef.current?.removeAttribute("data-settling");
+    rootRef.current?.removeAttribute("data-instant");
   }, []);
   const reset = useCallback(
     (glide = false) => {
       cancelReset();
       const id = glideId.current;
       dragging.current = false;
+      if (!glide) rootRef.current?.setAttribute("data-instant", "");
       setState(initial);
       setKind(cursor?.kind ?? "pointer");
       setKeys((k) => ({ ...k, show: false, down: false }));
@@ -452,15 +457,20 @@ export function Stage<S extends object>({
         .forEach((el) => el.removeAttribute("data-scrolling"));
       cursorRef.current?.removeAttribute("data-pressed");
       hovered.current = null;
-      if (!cursor) return;
       if (!glide) {
         resetFrame.current = requestAnimationFrame(() => {
-          resetFrame.current = 0;
-          place(resolve(restAt()));
-          autoRef.current?.(pos.current);
+          if (cursor) {
+            place(resolve(restAt()));
+            autoRef.current?.(pos.current);
+          }
+          resetFrame.current = requestAnimationFrame(() => {
+            resetFrame.current = 0;
+            rootRef.current?.removeAttribute("data-instant");
+          });
         });
         return;
       }
+      if (!cursor) return;
       const root = rootRef.current;
       root?.setAttribute("data-settling", "");
       resetFrame.current = requestAnimationFrame(() => {
@@ -612,13 +622,16 @@ export function Stage<S extends object>({
           try {
             await script(act);
             if (repeat) {
-              await act.wait(1600);
+              // `end` is clock time; act.wait() takes script time (it divides by speed).
+              const end = loopMs === undefined ? null : loopAt.current + loopMs / speed;
+              const left = () => (end === null ? 0 : Math.max(0, (end - timeline.now()) * speed));
+              await act.wait(end === null ? 1600 : Math.max(0, left() - 490));
               stage.setAttribute("data-replaying", "");
               await act.wait(220);
               reset();
               await act.wait(50);
               stage.removeAttribute("data-replaying");
-              await act.wait(220);
+              await act.wait(end === null ? 220 : left());
             }
           } catch (e) {
             if (e instanceof Stopped) return;
@@ -689,7 +702,7 @@ export function Stage<S extends object>({
       autoRef.current = null;
       cancelReset();
     };
-  }, [still, script, makeAct, play, layout, repeat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [still, script, makeAct, play, layout, repeat, loopMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     if (cursor && !still && !dragging.current) autoRef.current?.(pos.current);

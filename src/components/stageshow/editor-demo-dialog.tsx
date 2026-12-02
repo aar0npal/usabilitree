@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePostHog } from "posthog-js/react";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +11,19 @@ import {
 } from "@/components/ui/dialog";
 import { ONBOARDING_STORAGE_KEYS, type EditorDemoKind } from "@/lib/onboarding";
 import { EditorDemo } from "./editor-demo";
+import { EDITOR_DEMO_CYCLE_MS, EDITOR_DEMO_PHONE_QUERY } from "./editor-demo-timing";
+
+type CloseMethod = "close_button" | "escape" | "outside_click";
 
 export function EditorDemoDialog({ editor }: { editor: EditorDemoKind }) {
+  const posthog = usePostHog();
+  const session = useRef<{
+    editor: EditorDemoKind;
+    variant: "phone" | "desktop";
+    started: number;
+    closed: boolean;
+  } | null>(null);
+  const closeMethod = useRef<CloseMethod>("close_button");
   const [open, setOpen] = useState(false);
   const [canClose, setCanClose] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -29,13 +41,46 @@ export function EditorDemoDialog({ editor }: { editor: EditorDemoKind }) {
 
   useEffect(() => {
     if (!open) return;
+    if (!session.current || session.current.editor !== editor || session.current.closed) {
+      const variant = window.matchMedia(EDITOR_DEMO_PHONE_QUERY).matches ? "phone" : "desktop";
+      session.current = { editor, variant, started: performance.now(), closed: false };
+      closeMethod.current = "close_button";
+      try {
+        posthog?.capture("onboarding_demo_shown", {
+          editor,
+          variant,
+          loop_ms: EDITOR_DEMO_CYCLE_MS,
+        });
+      } catch {
+        // Analytics must not affect the popup.
+      }
+    }
+  }, [open, editor, posthog]);
+
+  useEffect(() => {
+    if (!open) return;
     setCanClose(false);
     const timer = setTimeout(() => setCanClose(true), 1000);
     return () => clearTimeout(timer);
   }, [open, storageKey]);
 
   const handleOpenChange = (next: boolean) => {
-    if (next || !canClose) return;
+    if (next || !canClose || !open || !session.current || session.current.closed) return;
+    const current = session.current;
+    current.closed = true;
+    const msOpen = Math.max(0, Math.round(performance.now() - current.started));
+    try {
+      posthog?.capture("onboarding_demo_closed", {
+        editor: current.editor,
+        variant: current.variant,
+        loop_ms: EDITOR_DEMO_CYCLE_MS,
+        ms_open: msOpen,
+        loops_seen: Math.round((msOpen / EDITOR_DEMO_CYCLE_MS) * 10) / 10,
+        close_method: closeMethod.current,
+      });
+    } catch {
+      // Dismissal also works when analytics is unavailable.
+    }
     try {
       localStorage.setItem(storageKey, "true");
     } catch {
@@ -59,6 +104,10 @@ export function EditorDemoDialog({ editor }: { editor: EditorDemoKind }) {
         }}
         onEscapeKeyDown={(event) => {
           if (!canClose) event.preventDefault();
+          else closeMethod.current = "escape";
+        }}
+        onPointerDownOutside={() => {
+          if (canClose) closeMethod.current = "outside_click";
         }}
         onInteractOutside={(event) => {
           if (!canClose) event.preventDefault();
