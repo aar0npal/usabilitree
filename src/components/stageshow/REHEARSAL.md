@@ -25,20 +25,22 @@ supersedes the skill's longer hero timing and payoff holds.
 - The one-second dismissal delay, responsive selection at 768px, pause/resume
   and reduced-motion posters remain.
 
-Measured in the real-time Chromium recordings, from successive first-beat marks:
+Measured in real-time Chromium recordings of the 5s-story version, from
+successive fade starts (`data-replaying`), through a temporary page that rendered
+this checkout's `EditorDemo`:
 
-| Demo          | Cycle        | Recording duration |
-| ------------- | ------------ | ------------------ |
-| Tree desktop  | 4.816–4.817s | 16.004s            |
-| Tree phone    | 4.817s       | 15.489s            |
-| Tasks desktop | 4.816s       | 15.662s            |
-| Tasks phone   | 4.815–4.817s | 15.342s            |
+| Demo          | Cycle (fade included) | Story (fade excluded) | Recording duration |
+| ------------- | --------------------- | --------------------- | ------------------ |
+| Tree desktop  | 5.583–5.584s          | ≈5.0s                 | ≈17.5s             |
+| Tree phone    | 5.583–5.584s          | ≈5.0s                 | ≈17.5s             |
+| Tasks desktop | 5.583s                | ≈5.0s                 | ≈17.5s             |
+| Tasks phone   | 5.583s                | ≈5.0s                 | ≈17.5s             |
 
-The difference from 4.800s is browser scheduling at the loop boundary. Each
-recording contains at least two full cycles. Desktop recordings use a 1280px
-viewport with the actual 768px outer dialog width and 718px content width;
-phone recordings use a 390px viewport and the 358px compact design fitted to
-its dialog content. All four reduced-motion posters were captured separately.
+The difference from the 5.568s target is browser scheduling at the loop
+boundary. Each recording contains at least two full cycles. Desktop recordings
+use a 760px viewport around the 720px dialog content width; phone recordings use
+a 390px viewport and the 358px compact design. The reduced-motion posters were
+captured with the earlier 4.8s version; the poster frames did not change.
 
 ## Movement fixes
 
@@ -63,7 +65,8 @@ An isolated Vite page imported this checkout's actual `EditorDemo`, scenes,
 playback clock and app styles; only Next's dynamic-loader adapter and public URL
 were stubbed. No authenticated app, account, database or analytics endpoint was
 used. All four videos are local MP4s, with PNG posters, under the requested
-scratchpad `onboarding-videos/` directory; none are committed.
+scratchpad `onboarding-videos/` (4.8s version) and `onboarding-videos-v2/`
+(5s-story version) directories; none are committed.
 
 - `npm run lint`: passes (existing warnings remain).
 - `npm run format:check`: passes.
