@@ -416,16 +416,12 @@ const updates: Update[] = [
   },
   {
     id: "31",
-    date: "2026-12-01",
+    date: "2026-12-02",
     title: "Translated Page Fixes",
     description:
-      "Fixed crashes when your browser translates the page, for example with Google Translate.",
+      "Studies no longer crash when your browser translates the page, like with Google Translate.",
     type: "fix",
-    details: [
-      "Setting up, previewing and taking a study no longer crash on a translated page.",
-      "The Start Test countdown no longer flickers on a translated page.",
-      "Thank you to the user who reported this!",
-    ],
+    details: ["Thank you to the user who reported this!"],
   },
 ];
 
