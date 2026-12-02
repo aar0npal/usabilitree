@@ -1,8 +1,12 @@
+// @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorDemoDialog } from "./editor-demo-dialog";
 import { ONBOARDING_STORAGE_KEYS, resetOnboarding, type EditorDemoKind } from "@/lib/onboarding";
+
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
+vi.mock("posthog-js/react", () => ({ usePostHog: () => analytics }));
 
 vi.mock("./editor-demo", () => ({
   EditorDemo: ({ editor }: { editor: string }) => <figure data-editor={editor} />,
@@ -39,6 +43,13 @@ let storage: {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  analytics.capture.mockReset();
+  vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: false }))
+  );
+
   values = new Map();
   views = [];
   storage = {
@@ -50,6 +61,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => views.forEach((view) => view.unmount()));
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -161,5 +173,85 @@ describe("first-use editor demos", () => {
     popup("tree");
     act(() => views[0].unmount());
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("popup analytics", () => {
+  it.each([false, true])("captures one show and close with phone=%s", (phone) => {
+    vi.mocked(matchMedia).mockReturnValue({ matches: phone } as MediaQueryList);
+    const tree = popup("tree");
+    expect(analytics.capture).toHaveBeenCalledExactlyOnceWith("onboarding_demo_shown", {
+      editor: "tree",
+      variant: phone ? "phone" : "desktop",
+      loop_ms: 4800,
+    });
+    tree.close();
+    expect(analytics.capture).toHaveBeenCalledTimes(1);
+    tick(2300);
+    const dismiss = views[0].root.findByType("dialog").props.onClose;
+    act(() => {
+      dismiss();
+      dismiss();
+    });
+    expect(analytics.capture).toHaveBeenCalledTimes(2);
+    expect(analytics.capture).toHaveBeenLastCalledWith("onboarding_demo_closed", {
+      editor: "tree",
+      variant: phone ? "phone" : "desktop",
+      loop_ms: 4800,
+      ms_open: 2300,
+      loops_seen: 0.5,
+      close_method: "close_button",
+    });
+  });
+
+  it.each(["escape", "outside_click"])("records dismissal by %s", (method) => {
+    const tasks = popup("tasks");
+    tick(7200);
+    const event = { preventDefault: vi.fn() };
+    tasks.content().props[method === "escape" ? "onEscapeKeyDown" : "onPointerDownOutside"](event);
+    tasks.close();
+    expect(analytics.capture).toHaveBeenCalledTimes(2);
+    expect(analytics.capture).toHaveBeenLastCalledWith("onboarding_demo_closed", {
+      editor: "tasks",
+      variant: "desktop",
+      loop_ms: 4800,
+      ms_open: 7200,
+      loops_seen: 1.5,
+      close_method: method,
+    });
+  });
+
+  it("does not report a popup already seen or a tab being unmounted as a dismissal", () => {
+    values.set(ONBOARDING_STORAGE_KEYS.tree, "true");
+    popup("tree");
+    expect(analytics.capture).not.toHaveBeenCalled();
+    popup("tasks");
+    act(() => views[1].unmount());
+    expect(analytics.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports each new open after resetting onboarding", () => {
+    const tree = popup("tree");
+    tick(1000);
+    tree.close();
+    resetOnboarding();
+    popup("tree");
+    expect(analytics.capture.mock.calls.map(([name]) => name)).toEqual([
+      "onboarding_demo_shown",
+      "onboarding_demo_closed",
+      "onboarding_demo_shown",
+    ]);
+  });
+
+  it("opens and closes even when capture throws", () => {
+    analytics.capture.mockImplementation(() => {
+      throw new Error("Unavailable");
+    });
+    const tree = popup("tree");
+    expect(tree.open()).toBe(true);
+    tick(1000);
+    tree.close();
+    expect(tree.open()).toBe(false);
+    expect(analytics.capture).toHaveBeenCalledTimes(2);
   });
 });

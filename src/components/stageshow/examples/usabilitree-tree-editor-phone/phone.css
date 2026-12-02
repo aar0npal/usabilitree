@@ -77,7 +77,6 @@
   align-items: baseline;
   gap: 8px;
   height: 20px;
-  /* On the rows' text edge, and the old textarea's */
   padding: 0 14px;
   margin-bottom: 12px;
   white-space: nowrap;
@@ -101,14 +100,10 @@
   font-weight: 600;
   line-height: 16px;
 }
-
-/* The secondary variant: today's version, named but not shouted */
 .utp .utp-badge--old {
   background: #f4f4f5;
   color: #52525b;
 }
-
-/* ---- The swap: each version a whole layer (header and body), the new one wiped in over the old ---- */
 
 .utp .utp-swap {
   position: relative;
@@ -120,74 +115,12 @@
   min-width: 0;
 }
 
-.utp .utp-old {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.utp .utp-old .utp-head {
-  align-self: stretch;
-}
-
 /* Its last sliver fades as the line reaches the left edge, then it's out of the tree */
-.utp .utp-swap[data-version="new"] .utp-old {
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.15s linear 0.95s,
-    visibility 0s linear 1.1s;
-}
-
-/* The old label leaves whole, so no identical fragment appears ahead of
-   the new header as the wipe reaches the left inset. */
-.utp .utp-swap[data-version="new"] .utp-old .utp-head {
-  opacity: 0;
-  transition: opacity 160ms ease 300ms;
-}
-
-/* v1's Textarea below md: mono at 16px, so the placeholder wraps as it does on a phone today */
-.utp .utp-textarea {
-  align-self: stretch;
-  min-height: 300px;
-  /* Its text on the label's edge, inside the 1px border */
-  padding: 8px 12px 8px 13px;
-  border: 1px solid var(--utp-border);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  color: var(--utp-muted-fg);
-  font:
-    16px/24px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  white-space: pre-wrap;
-}
 
 /* v1's Button, default variant */
-.utp .utp-parse {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  margin-top: 16px;
-  padding: 0 16px;
-  border-radius: 6px;
-  background: var(--utp-fg);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* The new version: an opaque layer revealed from the right edge to the left */
 .utp .utp-new {
   background: #fff;
-  clip-path: inset(0 0 0 100%);
-  transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.utp .utp-swap[data-version="new"] .utp-new {
-  clip-path: inset(0);
+  clip-path: none;
 }
 
 /* The empty state and the rows share this box */
@@ -195,57 +128,9 @@
   position: relative;
 }
 
-/* The line rides the wipe's edge: the whole layer slides, synced to the clip, and the line only fades */
-.utp .utp-wipe {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  transform: translateX(100%);
-  visibility: hidden;
-}
-
-.utp .utp-swap[data-version="new"] .utp-wipe {
-  transform: none;
-  visibility: visible;
-  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.utp .utp-wipe__line {
-  position: absolute;
-  top: -6px;
-  bottom: 0;
-  left: -1px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--utp-fg);
-  opacity: 0;
-}
-
 /* In as it starts, out as it reaches the left edge */
-.utp .utp-swap[data-version="new"] .utp-wipe__line {
-  animation: utp-wipe-line 1.1s linear both;
-}
-
-@keyframes utp-wipe-line {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .utp .utp-wipe {
-    display: none;
-  }
 }
 
 /* ---- The empty state, over where the rows will be ---- */
@@ -372,6 +257,9 @@
   font-size: 16px;
   white-space: nowrap;
   will-change: transform;
+  transition:
+    height 220ms var(--utp-ui),
+    margin-left 220ms var(--utp-ui);
 }
 
 .utp .utp-row[data-parent] {
@@ -433,9 +321,6 @@
 .utp .utp-path[data-show] {
   opacity: 1;
 }
-
-/* A parent has no path line: a leaf that becomes one folds it away as the row
-   shortens, so its name glides to the middle instead of jumping there */
 .utp .utp-row:not([data-leaf]) .utp-path {
   max-height: 0;
   margin-top: 0;
@@ -805,10 +690,6 @@
 .utp .utp-done[data-pressed] {
   background: #262626;
 }
-
-/* The approved editor header. Only the NEW layer gets these controls.
-   Its 32px buttons straddle the original 20px head, preserving the label's
-   baseline and the body's position through the wipe. */
 .utp .utp-head--new {
   align-items: center;
   gap: 8px;
@@ -1110,4 +991,9 @@
     transform: none;
     transition: none;
   }
+}
+
+/* The editor is present from the first frame. */
+.utp .utp-new {
+  clip-path: none;
 }
