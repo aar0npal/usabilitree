@@ -622,14 +622,16 @@ export function Stage<S extends object>({
           try {
             await script(act);
             if (repeat) {
+              // `end` is clock time; act.wait() takes script time (it divides by speed).
               const end = loopMs === undefined ? null : loopAt.current + loopMs / speed;
-              await act.wait(end === null ? 1600 : Math.max(0, end - timeline.now() - 490));
+              const left = () => (end === null ? 0 : Math.max(0, (end - timeline.now()) * speed));
+              await act.wait(end === null ? 1600 : Math.max(0, left() - 490));
               stage.setAttribute("data-replaying", "");
               await act.wait(220);
               reset();
               await act.wait(50);
               stage.removeAttribute("data-replaying");
-              await act.wait(end === null ? 220 : Math.max(0, end - timeline.now()));
+              await act.wait(end === null ? 220 : left());
             }
           } catch (e) {
             if (e instanceof Stopped) return;

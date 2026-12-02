@@ -33,6 +33,8 @@ type S = {
   lifted: boolean;
   drag: Point;
   slot: boolean;
+  /** Top of the drop line, measured from the row Contact lands above. */
+  lineTop: number;
   moved: boolean;
 };
 
@@ -85,6 +87,7 @@ const initial: S = {
   lifted: false,
   drag: { x: 0, y: 0 },
   slot: false,
+  lineTop: 0,
   moved: false,
 };
 // The poster keeps the completed inline edit visible.
@@ -118,6 +121,10 @@ async function script(a: Act<S>) {
   a.mark("move");
   a.put({ moving: true, scrolled: true, editing: null });
   await a.wait(400);
+  // Mark the gap above About us, where Contact lands (layout box: ignores the scroll transform)
+  const rows = a.rect("rows", { layout: true });
+  const about = a.rect("row-about", { layout: true });
+  a.put({ lineTop: about.y - rows.y - 5 });
   const from = a.center("grip-contact");
   await a.move(from, { duration: 110 });
   a.put({ grip: true });
@@ -430,7 +437,7 @@ export default function UsabilitreeTreeEditor() {
                           <span
                             className="ute-insertion"
                             data-show={s.slot || undefined}
-                            style={{ left: 16 }}
+                            style={{ left: 16, top: s.lineTop }}
                             aria-hidden
                           />
                         </div>
