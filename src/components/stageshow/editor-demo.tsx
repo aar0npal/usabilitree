@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PlaybackContext } from "@/components/stageshow/kit/playback";
 import { createPlaybackClock } from "@/components/stageshow/kit/playback-clock";
 import { useReducedMotion } from "@/components/stageshow/kit/reduced-motion";
+import { EDITOR_DEMO_PHONE_QUERY } from "./editor-demo-timing";
 import type { EditorDemoKind } from "@/lib/onboarding";
 
 const TreeDesktop = dynamic(
@@ -36,7 +37,7 @@ export function EditorDemo({ editor, bleed = true }: { editor: EditorDemoKind; b
   useEffect(() => () => clock.dispose(), [clock]);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
+    const media = window.matchMedia(EDITOR_DEMO_PHONE_QUERY);
     const update = () => setIsPhone(media.matches);
     update();
     media.addEventListener("change", update);

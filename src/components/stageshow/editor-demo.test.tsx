@@ -1,7 +1,8 @@
-import { Suspense } from "react";
+import { Suspense, useContext } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorDemo } from "./editor-demo";
+import { PlaybackContext } from "./kit/playback";
 import * as playbackClock from "./kit/playback-clock";
 
 vi.mock("@/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
@@ -11,16 +12,24 @@ vi.mock("next/dynamic", async () => {
   return { default: lazy };
 });
 vi.mock("./examples/usabilitree-tree-editor", () => ({
-  default: () => <section data-demo="tree-desktop" />,
+  default: () => (
+    <section data-demo="tree-desktop" data-repeating={useContext(PlaybackContext)?.repeat} />
+  ),
 }));
 vi.mock("./examples/usabilitree-tree-editor-phone", () => ({
-  default: () => <section data-demo="tree-phone" />,
+  default: () => (
+    <section data-demo="tree-phone" data-repeating={useContext(PlaybackContext)?.repeat} />
+  ),
 }));
 vi.mock("./examples/usabilitree-tasks-editor", () => ({
-  default: () => <section data-demo="tasks-desktop" />,
+  default: () => (
+    <section data-demo="tasks-desktop" data-repeating={useContext(PlaybackContext)?.repeat} />
+  ),
 }));
 vi.mock("./examples/usabilitree-tasks-editor-phone", () => ({
-  default: () => <section data-demo="tasks-phone" />,
+  default: () => (
+    <section data-demo="tasks-phone" data-repeating={useContext(PlaybackContext)?.repeat} />
+  ),
 }));
 
 let phone: boolean;
@@ -81,6 +90,7 @@ describe("responsive editor demos", () => {
     async (editor) => {
       await render(editor);
       expect(demo().props["data-demo"]).toBe(`${editor}-desktop`);
+      expect(demo().props["data-repeating"]).toBe(true);
       expect(frame().props["data-ss-wide"]).toBe("");
       expect(view.root.findByType("button").props["aria-label"]).toBe(
         `Pause ${editor} editor demo`
@@ -94,6 +104,7 @@ describe("responsive editor demos", () => {
       phone = true;
       await render(editor);
       expect(demo().props["data-demo"]).toBe(`${editor}-phone`);
+      expect(demo().props["data-repeating"]).toBe(true);
       expect(frame().props["data-ss-wide"]).toBeUndefined();
     }
   );
